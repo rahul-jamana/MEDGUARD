@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1463D9" />
+  <meta
+    name="description"
+    content="One Patient. One Health Profile. Complete Healthcare Intelligence. Pure HTML5, CSS3 & Vanilla JavaScript interactive prototype for MEDGUARD 360."
+  />
+  <title>MEDGUARD 360 — Unified AI-Powered Healthcare &amp; Medicine Ecosystem</title>
+
+  <!-- Typography: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Application Stylesheets (Pure CSS3 — Zero Tailwind) -->
+  <link rel="stylesheet" href="css/design-system.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/modules.css" />
+
+  <!-- Allowed Frontend CDN Libraries -->
+  <script src="https://unpkg.com/lucide@0.511.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.17.2/dist/sweetalert2.all.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
+</head>
+<body>
+  <!-- Unified SPA Root Container (preserves in-memory state across all 15 modules) -->
+  <div id="app-root">
+    <div class="boot-loader">
+      <div class="boot-spinner"></div>
+      <p>Loading MEDGUARD 360...</p>
+    </div>
+  </div>
+
+  <!-- Shared Modal Host -->
+  <div id="modal-root" aria-live="polite"></div>
+
+  <!-- Offscreen QR Generation Scratch Container -->
+  <div id="qr-offscreen" aria-hidden="true" style="position:fixed;left:-9999px;top:-9999px;width:320px;height:320px;"></div>
+
+  <!-- Core Infrastructure -->
+  <script src="js/core/events.js" defer></script>
+  <script src="js/core/utils.js" defer></script>
+  <script src="js/core/notify.js" defer></script>
+
+  <!-- Seeded Realistic Indian Healthcare Demo Data -->
+  <script src="js/data/patients.js" defer></script>
+  <script src="js/data/medicines.js" defer></script>
+  <script src="js/data/interactions.js" defer></script>
+  <script src="js/data/prescriptions.js" defer></script>
+  <script src="js/data/pharmacies.js" defer></script>
+  <script src="js/data/diagnostics.js" defer></script>
+  <script src="js/data/demo-scenarios.js" defer></script>
+  <script src="js/data/sample-prescriptions.js" defer></script>
+
+  <!-- Deterministic Safety, OCR, PDF, QR & Analytics Services -->
+  <script src="js/services/medicine-matcher.js" defer></script>
+  <script src="js/services/duplicate-detector.js" defer></script>
+  <script src="js/services/interaction-engine.js" defer></script>
+  <script src="js/services/analytics.js" defer></script>
+  <script src="js/services/ocr-service.js" defer></script>
+  <script src="js/services/qr-generator.js" defer></script>
+  <script src="js/services/pdf-generator.js" defer></script>
+
+  <!-- Central In-Memory State, UI Helpers & Navigation Shell -->
+  <script src="js/core/state.js" defer></script>
+  <script src="js/core/ui.js" defer></script>
+  <script src="js/core/shell.js" defer></script>
+
+  <!-- All 15 Modules + Landing Page -->
+  <script src="js/pages/landing.js" defer></script>
+  <script src="js/pages/dashboard.js" defer></script>
+  <script src="js/pages/medicine-guardian.js" defer></script>
+  <script src="js/pages/prescription-scanner.js" defer></script>
+  <script src="js/pages/interaction-checker.js" defer></script>
+  <script src="js/pages/health-passport.js" defer></script>
+  <script src="js/pages/medicine-schedule.js" defer></script>
+  <script src="js/pages/generic-medicines.js" defer></script>
+  <script src="js/pages/pharmacies.js" defer></script>
+  <script src="js/pages/diagnostics.js" defer></script>
+  <script src="js/pages/chronic-care.js" defer></script>
+  <script src="js/pages/discharge-care.js" defer></script>
+  <script src="js/pages/family-health.js" defer></script>
+  <script src="js/pages/emergency-profile.js" defer></script>
+  <script src="js/pages/analytics.js" defer></script>
+  <script src="js/pages/settings.js" defer></script>
+
+  <!-- SPA Hash Router Bootstrap -->
+  <script src="js/core/router.js" defer></script>
+</body>
+</html>

@@ -56,8 +56,8 @@
               </p>
               <div class="hero-ctas">
                 <a href="#/dashboard" class="btn btn-primary btn-lg">Launch Overview Dashboard ${UI.icon("arrow-right")}</a>
-                <a href="#/prescription-scanner" class="btn btn-outline btn-lg">${UI.icon("scan-line")} Try Prescription Scanner</a>
-                <a href="#/medicine-guardian" class="btn btn-ghost btn-lg">${UI.icon("shield-check")} View Medicine Guardian</a>
+                <button type="button" class="btn btn-teal btn-lg" id="landing-pitch-tour">${UI.icon("play-circle")} Start Guided Pitch Tour</button>
+                <a href="#/prescription-scanner" class="btn btn-outline btn-lg">${UI.icon("scan-line")} Prescription Scanner</a>
               </div>
               <div class="hero-stats">
                 <div class="hero-stat-card"><div class="hero-stat-val">${metrics.totalPatients}</div><div class="hero-stat-lbl">Seeded Patients</div></div>
@@ -198,6 +198,9 @@
   }
 
   function bind() {
+    const pitchBtn = document.getElementById("landing-pitch-tour");
+    if (pitchBtn) pitchBtn.addEventListener("click", () => Shell.startPitchTour());
+
     document.querySelectorAll("[data-scroll-target]").forEach((a) => {
       a.addEventListener("click", (e) => {
         e.preventDefault();

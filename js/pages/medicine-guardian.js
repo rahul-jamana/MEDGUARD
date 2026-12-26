@@ -4,7 +4,7 @@
 (function (global) {
   "use strict";
 
-  const { escapeHtml, formatDateTime, formatShortDate, REVIEW_STATUS_META, SEVERITY_META } = global.MedGuardUtils;
+  const { copyToClipboard, escapeHtml, formatCaregiverSummaryText, formatDateTime, formatShortDate, REVIEW_STATUS_META, SEVERITY_META } = global.MedGuardUtils;
   const UI = global.MedGuardUI;
   const State = global.MedGuardState;
   const S = global.MedGuardServices;
@@ -64,14 +64,47 @@
     let bodyMarkup = "";
 
     if (tab === "alerts") {
+      const loads = S.calculateCumulativeIngredientLoad(patient.id, d.medications).filter((l) => l.isMultiBrand || l.referenceMaxMg);
+      const loadPanel = loads.length ? `
+        <div class="card stack-sm">
+          <div class="flex-between flex-wrap">
+            <div>
+              <h3 class="card-title flex-row">${UI.icon("gauge")} Cumulative Scheduled Daily Active-Ingredient Load</h3>
+              <p class="card-subtitle">Automatically sums scheduled mg/day across all prescriptions for ${escapeHtml(patient.fullName)} (excludes unlogged SOS tablets)</p>
+            </div>
+            ${UI.badge("Decision-Support Calculation", "blue")}
+          </div>
+          <div class="grid md-cols-2 grid-gap-sm">
+            ${loads.map((l) => {
+              const pct = l.pctOfRef !== null ? Math.min(100, l.pctOfRef) : 40;
+              const isHigh = l.isMultiBrand || (l.pctOfRef !== null && l.pctOfRef >= 65);
+              return `
+                <div class="${l.isMultiBrand ? "sub-box-danger" : "sub-box"} stack-xs">
+                  <div class="flex-between">
+                    <strong class="text-sm">${escapeHtml(l.ingredientName)}</strong>
+                    <strong class="tabular-nums text-sm">${l.totalDailyMg.toLocaleString("en-IN")} ${escapeHtml(l.unit)}/day${l.referenceMaxMg ? ` / ${l.referenceMaxMg.toLocaleString("en-IN")} ref` : ""}</strong>
+                  </div>
+                  <div class="dose-meter-track"><div class="dose-meter-fill${isHigh ? " high" : ""}" style="width:${pct}%;"></div></div>
+                  <div class="text-xs" style="opacity:0.9;">
+                    ${l.contributors.map((c) => `${escapeHtml(c.brandName)} (${c.dosesPerDay}×${c.unitStrengthMg}${escapeHtml(l.unit)} = ${c.dailyMg}${escapeHtml(l.unit)})`).join(" + ")}
+                  </div>
+                  ${l.referenceNote ? `<div class="text-xs" style="font-size:0.67rem;opacity:0.85;">${escapeHtml(l.referenceNote)}</div>` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      ` : "";
+
       bodyMarkup = alerts.length === 0
-        ? UI.emptyState({
+        ? loadPanel + UI.emptyState({
             iconName: "shield-check",
             title: `No known alerts in the sample dataset for ${patient.fullName}`,
             description: "Deterministic demo rules did not detect duplicate ingredients, sample interactions, allergy matches, or missing data. Absence of a demo alert does not guarantee clinical safety.",
             actionHtml: `<a href="#/prescription-scanner" class="btn btn-outline btn-sm">${UI.icon("scan-line")} Scan a Prescription to Test</a>`,
           })
         : `<div class="stack-md">
+            ${loadPanel}
             ${alerts.map((a) => {
               const sev = SEVERITY_META[a.severity];
               const revMeta = REVIEW_STATUS_META[a.reviewStatus];
@@ -249,6 +282,7 @@
           description: `Consolidated safety engine for ${patient.fullName}. Detects shared active ingredients, simulated interaction rules, allergy conflicts, and missing data across multiple doctors.`,
           badgeHtml: unresolved > 0 ? UI.badge(`${unresolved} Unresolved Flag(s)`, "danger") : UI.badge("0 Active Demo Flags", "success"),
           actionsHtml: `
+            <button type="button" class="btn btn-outline btn-sm" id="mg-copy-summary">${UI.icon("copy")} Copy Summary</button>
             <button type="button" class="btn btn-outline btn-sm" id="mg-export-pdf">${UI.icon("file-down")} Export Safety PDF</button>
             <a href="#/prescription-scanner" class="btn btn-teal btn-sm">${UI.icon("scan-line")} Scan Another Rx</a>
             <button type="button" class="btn btn-primary btn-sm" id="mg-add-med">${UI.icon("plus")} Add Medicine</button>
@@ -284,6 +318,14 @@
         reviews: State.getData().pharmacistReviews,
       });
       if (ok) Notify.success("Downloaded consolidated Medicine Safety Report PDF.");
+    });
+
+    const copyBtn = document.getElementById("mg-copy-summary");
+    if (copyBtn) copyBtn.addEventListener("click", async () => {
+      const txt = formatCaregiverSummaryText(State.getActivePatient(), State.getData().medications, State.getActivePatientAlerts());
+      const ok = await copyToClipboard(txt);
+      if (ok) Notify.success("Reconciled summary copied to clipboard!", "Ready to paste in teleconsultation or caregiver chat.");
+      else Notify.error("Clipboard copy blocked by browser.");
     });
 
     document.querySelectorAll("[data-send-review]").forEach((btn) => {

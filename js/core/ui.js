@@ -288,6 +288,105 @@
     });
   }
 
+  /* Command Palette (Ctrl+K) */
+  function openCommandPalette() {
+    const d = State.getData();
+    const navItems = global.MedGuardShell ? global.MedGuardShell.NAV_ITEMS : [];
+    const alerts = State.getActivePatientAlerts();
+
+    const searchCatalog = (q) => {
+      const query = String(q || "").trim().toLowerCase();
+      const rows = [];
+
+      navItems.forEach((n) => {
+        if (!query || n.label.toLowerCase().includes(query) || n.group.toLowerCase().includes(query)) {
+          rows.push({ kind: "Module", title: n.label, sub: n.group, icon: n.icon, action: () => { global.location.hash = `#${n.route}`; } });
+        }
+      });
+
+      d.patients.forEach((p) => {
+        if (!query || p.fullName.toLowerCase().includes(query) || p.relationshipLabel.toLowerCase().includes(query) || p.bloodGroup.toLowerCase().includes(query)) {
+          rows.push({ kind: "Switch Patient", title: p.fullName, sub: `${p.relationshipLabel} • ${p.age}Y • ${p.bloodGroup}`, icon: "users", action: () => { State.switchPatient(p.id); } });
+        }
+      });
+
+      d.catalogue.forEach((m) => {
+        if (query && (m.brandName.toLowerCase().includes(query) || m.genericName.toLowerCase().includes(query))) {
+          rows.push({
+            kind: "Catalogue",
+            title: `${m.brandName} (${m.strengthLabel})`,
+            sub: `${m.genericName} • Sample ₹${m.samplePriceInr} — View Generics`,
+            icon: "pill",
+            action: () => {
+              State.setUi({ genericSearch: m.genericName }, true);
+              global.location.hash = "#/generic-medicines";
+            },
+          });
+        }
+      });
+
+      if (query) {
+        alerts.forEach((a) => {
+          if (a.title.toLowerCase().includes(query) || a.summary.toLowerCase().includes(query)) {
+            rows.push({ kind: "Active Alert", title: a.title, sub: a.summary, icon: "shield-alert", action: () => { global.location.hash = "#/medicine-guardian"; } });
+          }
+        });
+      }
+
+      return rows.slice(0, 12);
+    };
+
+    const renderList = (rows) => {
+      if (!rows.length) return `<div class="text-xs text-muted" style="padding:22px;text-align:center;">No matching modules, medicines, or profiles found.</div>`;
+      return rows.map((r, idx) => `
+        <button type="button" class="cmd-item" data-cmd-idx="${idx}">
+          <div class="flex-row min-w-0">
+            ${icon(r.icon)}
+            <div class="min-w-0">
+              <div class="text-xs fw-700 truncate">${escapeHtml(r.title)}</div>
+              <div class="text-xs text-muted truncate" style="font-size:0.68rem;">${escapeHtml(r.sub)}</div>
+            </div>
+          </div>
+          ${badge(r.kind, r.kind === "Active Alert" ? "danger" : r.kind === "Switch Patient" ? "teal" : r.kind === "Catalogue" ? "blue" : "neutral")}
+        </button>
+      `).join("");
+    };
+
+    let currentRows = searchCatalog("");
+
+    openModal({
+      title: "Quick Jump & Search",
+      subtitle: "Jump to any module, switch patient profiles, or search the 24-medicine Indian catalogue",
+      bodyHtml: `
+        <div class="stack-sm">
+          <div class="search-wrap">${icon("search")}<input class="input" id="cmd-search-input" placeholder="Type module, Dolo, Crocin, Paracetamol, Rajesh, CBC..." autocomplete="off" /></div>
+          <div id="cmd-results" class="stack-xs" style="max-height:360px;overflow-y:auto;">${renderList(currentRows)}</div>
+        </div>
+      `,
+      onMount(body) {
+        const inp = body.querySelector("#cmd-search-input");
+        const listEl = body.querySelector("#cmd-results");
+        const bindItems = () => {
+          listEl.querySelectorAll("[data-cmd-idx]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const row = currentRows[Number(btn.dataset.cmdIdx)];
+              closeModal();
+              if (row && typeof row.action === "function") row.action();
+            });
+          });
+        };
+        bindItems();
+        setTimeout(() => inp && inp.focus(), 40);
+        inp.addEventListener("input", () => {
+          currentRows = searchCatalog(inp.value);
+          listEl.innerHTML = renderList(currentRows);
+          refreshIcons();
+          bindItems();
+        });
+      },
+    });
+  }
+
   global.MedGuardUI = {
     refreshIcons,
     icon,
@@ -303,5 +402,6 @@
     openModal,
     closeModal,
     openAddMedicationModal,
+    openCommandPalette,
   };
 })(window);

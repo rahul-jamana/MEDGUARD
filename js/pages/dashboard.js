@@ -4,9 +4,10 @@
 (function (global) {
   "use strict";
 
-  const { escapeHtml, formatDateTime, formatDayMonth, formatShortDate, getTodayIso, SLOT_META } = global.MedGuardUtils;
+  const { escapeHtml, formatDateTime, formatDayMonth, formatInr, formatShortDate, getTodayIso, SLOT_META } = global.MedGuardUtils;
   const UI = global.MedGuardUI;
   const State = global.MedGuardState;
+  const S = global.MedGuardServices;
 
   function render() {
     const d = State.getData();
@@ -30,6 +31,8 @@
     const activityList = patientActivity.length ? patientActivity : d.activityLog.slice(0, 6);
 
     const hasReadings = d.healthReadings.some((r) => r.patientId === patient.id);
+    const readiness = S.calculateHealthReadiness(patient, metrics.activePatientAlerts, d.healthReadings);
+    const refills = S.calculateRefillCountdowns(patient.id, d.medications, d.catalogue, d.pharmacies).slice(0, 4);
 
     return `
       <div class="stack-lg">
@@ -94,8 +97,9 @@
                 <div class="sub-box-danger" style="padding:12px;"><div class="text-xs">Blood Group</div><div class="text-sm fw-700">${escapeHtml(patient.bloodGroup)}</div></div>
                 <div class="sub-box-blue" style="padding:12px;"><div class="text-xs">Active Meds</div><div class="text-sm fw-700 tabular-nums">${metrics.activePatientMedCount}</div></div>
               </div>
-              <div class="text-xs fw-600 text-sec" style="margin-bottom:8px;">Known Allergies</div>
+              <div class="text-xs fw-600 text-sec" style="margin-bottom:8px;">Known Allergies &amp; BMI</div>
               <div class="flex-row flex-wrap">
+                ${UI.badge(`BMI ${readiness.bmi} • ${readiness.bmiCategory}`, "neutral")}
                 ${patient.allergies.length
                   ? patient.allergies.map((a) => UI.badge(`${escapeHtml(a.substance)} (${a.severity})`, a.severity === "severe" ? "danger" : "warning")).join("")
                   : `<span class="text-xs text-muted">No allergies recorded in demo profile.</span>`}
@@ -157,7 +161,10 @@
                 <h2 class="card-title">Today&rsquo;s Medicine Schedule</h2>
                 <p class="card-subtitle">${formatShortDate(today)} • Tap to mark taken or skipped live</p>
               </div>
-              <a href="#/medicine-schedule" class="link-action">Full Calendar</a>
+              <div class="flex-row" style="gap:8px;">
+                <button type="button" class="btn btn-outline btn-sm" id="dash-speak-btn" title="Read schedule aloud for elderly patients">${UI.icon("volume-2")} Read Aloud</button>
+                <a href="#/medicine-schedule" class="link-action">Full Calendar</a>
+              </div>
             </div>
             <div class="grid sm-cols-2 grid-gap-sm">
               ${["morning", "afternoon", "evening", "night"].map((slot) => {
@@ -239,6 +246,33 @@
           </div>
         </div>
 
+        <!-- Course Refill Countdowns & Generic Awareness -->
+        ${refills.length ? `
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Course Supply &amp; Refill Countdown</h2>
+                <p class="card-subtitle">Remaining course days &amp; illustrative generic price awareness (verify with pharmacist before any brand change)</p>
+              </div>
+              <a href="#/generic-medicines" class="link-action">Compare Equivalents ${UI.icon("arrow-right")}</a>
+            </div>
+            <div class="grid sm-cols-2 lg-cols-4 grid-gap-sm">
+              ${refills.map((rf) => `
+                <div class="${rf.refillUrgent ? "sub-box-warning" : "sub-box"}">
+                  <div class="flex-between">
+                    <strong class="text-xs truncate">${escapeHtml(rf.brandName)}</strong>
+                    ${rf.daysRemaining !== null
+                      ? UI.badge(rf.daysRemaining <= 0 ? "Course ending" : `${rf.daysRemaining}d left`, rf.refillUrgent ? "warning" : "blue")
+                      : UI.badge("Ongoing", "neutral")}
+                  </div>
+                  <div class="text-xs text-muted" style="margin-top:4px;">${escapeHtml(rf.genericName)} • ${rf.inStockPharmacies} demo pharmacies</div>
+                  ${rf.lowestGenericBrand ? `<div class="text-xs text-teal fw-600" style="margin-top:4px;">Lower-cost demo peer: ${escapeHtml(rf.lowestGenericBrand)} (-${formatInr(rf.genericSavingsUnitInr)}/unit)</div>` : ""}
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+
         <!-- Family Health Overview Switcher -->
         <div class="card">
           <div class="card-header">
@@ -279,6 +313,9 @@
     const add2 = document.getElementById("qa-add-med");
     if (add1) add1.addEventListener("click", UI.openAddMedicationModal);
     if (add2) add2.addEventListener("click", UI.openAddMedicationModal);
+
+    const speakBtn = document.getElementById("dash-speak-btn");
+    if (speakBtn) speakBtn.addEventListener("click", () => S.speakSchedule(State.getActivePatient(), State.getData().medications));
 
     const today = getTodayIso();
     document.querySelectorAll("[data-dose-med]").forEach((btn) => {

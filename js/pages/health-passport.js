@@ -4,7 +4,7 @@
 (function (global) {
   "use strict";
 
-  const { escapeHtml, formatShortDate, getTodayIso } = global.MedGuardUtils;
+  const { copyToClipboard, escapeHtml, formatCaregiverSummaryText, formatShortDate, getTodayIso } = global.MedGuardUtils;
   const UI = global.MedGuardUI;
   const State = global.MedGuardState;
   const S = global.MedGuardServices;
@@ -126,12 +126,15 @@
           </div>`;
     }
 
+    const readiness = S.calculateHealthReadiness(p, State.getActivePatientAlerts(), d.healthReadings);
+
     return `
       <div class="stack-lg">
         ${UI.sectionHeader({
           title: "My Health Passport",
           description: `Unified lifetime health record for ${p.fullName} — prescriptions, medicines, lab reports, vaccinations, surgeries, and uploads.`,
           actionsHtml: `
+            <button type="button" class="btn btn-outline btn-sm" id="hp-copy-btn">${UI.icon("copy")} Copy Summary</button>
             <button type="button" class="btn btn-outline btn-sm" id="hp-qr-btn">${UI.icon("qr-code")} Emergency QR</button>
             <button type="button" class="btn btn-outline btn-sm" id="hp-pdf-btn">${UI.icon("file-down")} Export PDF</button>
             <button type="button" class="btn btn-teal btn-sm" id="hp-upload-btn">${UI.icon("upload")} Upload Doc</button>
@@ -144,7 +147,7 @@
             <div class="flex-row" style="gap:14px;">
               <span class="avatar avatar-xl" style="background:${p.accentColor};">${escapeHtml(p.avatarInitials)}</span>
               <div>
-                <div class="flex-row flex-wrap" style="gap:6px;"><h2 style="margin:0;font-size:1.1rem;">${escapeHtml(p.fullName)}</h2>${UI.badge(p.bloodGroup, "danger")}${UI.badge(p.relationshipLabel, "neutral")}</div>
+                <div class="flex-row flex-wrap" style="gap:6px;"><h2 style="margin:0;font-size:1.1rem;">${escapeHtml(p.fullName)}</h2>${UI.badge(p.bloodGroup, "danger")}${UI.badge(p.relationshipLabel, "neutral")}${UI.badge(`BMI ${readiness.bmi}`, "blue")}</div>
                 <div class="text-xs text-sec" style="margin-top:2px;">${p.age}Y • ${p.gender} • ${p.heightCm} cm / ${p.weightKg} kg • ${escapeHtml(p.city)}, ${escapeHtml(p.state)}</div>
                 <div class="font-mono text-xs text-muted">ABHA Demo ID: ${escapeHtml(p.abhaDemoId)} (Fictional)</div>
               </div>
@@ -251,6 +254,14 @@
     if (dtEl) dtEl.addEventListener("change", () => { fromDate = dtEl.value; global.MedGuardRouter.rerender(); });
     const dtClr = document.getElementById("hp-date-clear");
     if (dtClr) dtClr.addEventListener("click", () => { fromDate = ""; global.MedGuardRouter.rerender(); });
+
+    const copyBtn = document.getElementById("hp-copy-btn");
+    if (copyBtn) copyBtn.addEventListener("click", async () => {
+      const txt = formatCaregiverSummaryText(State.getActivePatient(), State.getData().medications, State.getActivePatientAlerts());
+      const ok = await copyToClipboard(txt);
+      if (ok) Notify.success("Caregiver summary copied to clipboard.");
+      else Notify.error("Clipboard copy blocked by browser.");
+    });
 
     const pdfBtn = document.getElementById("hp-pdf-btn");
     if (pdfBtn) pdfBtn.addEventListener("click", () => {

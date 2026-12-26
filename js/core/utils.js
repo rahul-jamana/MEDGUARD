@@ -105,6 +105,47 @@
     return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
   }
 
+  async function copyToClipboard(text) {
+    try {
+      if (navigator && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(String(text));
+        return true;
+      }
+    } catch { /* fallback below */ }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = String(text);
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return Boolean(ok);
+    } catch {
+      return false;
+    }
+  }
+
+  function formatCaregiverSummaryText(patient, medications, alerts) {
+    const meds = medications.filter((m) => m.patientId === patient.id && (m.status === "active" || m.status === "pending_review"));
+    const unresolved = alerts.filter((a) => a.reviewStatus !== "reviewed" && a.reviewStatus !== "dismissed");
+    const lines = [
+      `MEDGUARD 360 — Reconciled Caregiver Summary (DEMO)`,
+      `Patient: ${patient.fullName} (${patient.age}Y/${patient.gender[0]}, Blood Group ${patient.bloodGroup})`,
+      `Allergies: ${patient.allergies.length ? patient.allergies.map((a) => a.substance).join(", ") : "None recorded"}`,
+      ``,
+      `Active / Pending Medications (${meds.length}):`,
+      ...meds.map((m, i) => `${i + 1}. ${m.brandName} [${m.genericName} ${m.strengthLabel}] — ${m.frequencyLabel} (${m.prescribingDoctorName}) [${m.status}]`),
+      ``,
+      `Active Safety Flags (${unresolved.length}):`,
+      ...(unresolved.length ? unresolved.map((a) => `- ${a.title}: ${a.summary}`) : ["- None in sample dataset"]),
+      ``,
+      `Note: Demo prototype data — verify clinically with a licensed pharmacist or doctor.`,
+    ];
+    return lines.join("\n");
+  }
+
   const SLOT_META = {
     morning: { label: "Morning", window: "6:00 – 11:00 AM", defaultTime: "08:00 AM" },
     afternoon: { label: "Afternoon", window: "12:00 – 4:00 PM", defaultTime: "01:30 PM" },
@@ -143,6 +184,8 @@
     normalizeText,
     deepClone,
     uid,
+    copyToClipboard,
+    formatCaregiverSummaryText,
     SLOT_META,
     SEVERITY_META,
     REVIEW_STATUS_META,

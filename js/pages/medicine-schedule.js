@@ -7,6 +7,7 @@
   const { escapeHtml, formatMonthYear, formatShortDate, getTodayIso, isoDaysAgo, SLOT_META, DAYS } = global.MedGuardUtils;
   const UI = global.MedGuardUI;
   const State = global.MedGuardState;
+  const S = global.MedGuardServices;
   const Notify = global.MedGuardNotify;
 
   function render() {
@@ -151,7 +152,8 @@
           title: "Medicine Schedule & Reminders",
           description: `Daily, weekly, and monthly medication planner for ${p.fullName}. Marking a dose updates adherence and dashboard KPIs instantly.`,
           actionsHtml: `
-            <button type="button" class="btn btn-outline btn-sm" id="sched-test-rem">${UI.icon("bell")} Test Reminder</button>
+            <button type="button" class="btn btn-outline btn-sm" id="sched-speak-btn">${UI.icon("volume-2")} Read Aloud</button>
+            <button type="button" class="btn btn-outline btn-sm" id="sched-test-rem">${UI.icon("bell")} Live Reminder</button>
             <button type="button" class="btn btn-primary btn-sm" id="sched-add-btn">${UI.icon("plus")} Add Reminder</button>
           `,
         })}
@@ -181,8 +183,22 @@
 
   function bind() {
     document.querySelectorAll("[data-sched-tab]").forEach((b) => b.addEventListener("click", () => State.setUi({ scheduleView: b.dataset.schedTab })));
+    const speakBtn = document.getElementById("sched-speak-btn");
+    if (speakBtn) speakBtn.addEventListener("click", () => S.speakSchedule(State.getActivePatient(), State.getData().medications));
+
     const testBtn = document.getElementById("sched-test-rem");
-    if (testBtn) testBtn.addEventListener("click", () => Notify.info(`Reminder Preview: Time for ${State.getActivePatient().fullName}'s scheduled dose`, "Simulated in-app reminder notification."));
+    if (testBtn) testBtn.addEventListener("click", () => {
+      const p = State.getActivePatient();
+      const firstMed = State.getData().medications.find((m) => m.patientId === p.id && m.status === "active" && (m.timesOfDay || []).length);
+      if (!firstMed) {
+        Notify.info(`Reminder Preview for ${p.fullName}`, "No active scheduled medications found.");
+        return;
+      }
+      const slot = firstMed.timesOfDay[0];
+      Notify.showLiveReminderPrompt(p.fullName, `${firstMed.brandName} (${firstMed.strengthLabel})`, SLOT_META[slot].label, (actionStatus) => {
+        State.logDose(firstMed.id, getTodayIso(), slot, actionStatus, "Logged via live reminder prompt");
+      });
+    });
     const addBtn = document.getElementById("sched-add-btn");
     if (addBtn) addBtn.addEventListener("click", UI.openAddMedicationModal);
 

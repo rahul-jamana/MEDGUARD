@@ -33,6 +33,16 @@
 
   let openMenu = null; // null | "patient" | "scenario" | "notif"
   let mobileDrawerOpen = false;
+  let tourActive = false;
+  let tourStepIndex = 0;
+
+  const DEMO_TOUR_STEPS = [
+    { step: "Step 1 / 5", title: "Unified Dashboard Overview", text: "Every KPI, chart, and schedule reflects Aarav Sharma's single shared profile across clinics.", route: "/dashboard", scenario: "default_ecosystem" },
+    { step: "Step 2 / 5", title: "Scan Prescription 1 (Dr. Mehta)", text: "Open Prescription Scanner and test Prescription 1 (Crocin Advance 500 mg) or real PNG OCR!", route: "/prescription-scanner", scenario: null },
+    { step: "Step 3 / 5", title: "Detect Duplicate Paracetamol", text: "Medicine Guardian catches Paracetamol across Crocin 500 & Dolo 650 and calculates 2,800 mg/day combined load.", route: "/medicine-guardian", scenario: "duplicate_ingredient" },
+    { step: "Step 4 / 5", title: "Pharmacist Review & Sign-Off", text: "Review the warning in Pharmacist Queue, mark reviewed with reason, and export the Safety Report PDF.", route: "/medicine-guardian", scenario: "pending_review" },
+    { step: "Step 5 / 5", title: "Emergency QR & Family Care", text: "Switch to Emergency Profile to view the privacy-controlled offline QR card and family health portal.", route: "/emergency-profile", scenario: null },
+  ];
 
   function brandMarkSvg(size) {
     const s = size || 32;
@@ -117,6 +127,11 @@
                 ${brandMarkSvg(28)}
                 <span class="mobile-brand-text">MEDGUARD <span>360</span></span>
               </a>
+
+              <button type="button" class="global-search-trigger" id="global-search-btn" title="Quick search (Ctrl+K)">
+                <span class="flex-row" style="gap:6px;">${UI.icon("search")}<span>Search app...</span></span>
+                <span class="kbd-pill">Ctrl K</span>
+              </button>
 
               <div class="topbar-dropdown-wrap">
                 <button type="button" class="scenario-trigger" id="scenario-menu-btn">
@@ -213,6 +228,10 @@
                 ` : ""}
               </div>
 
+              <button type="button" class="btn btn-secondary btn-sm tour-trigger-btn" id="topbar-tour-btn" title="Start Hackathon Pitch Walkthrough">
+                ${UI.icon("play-circle")}<span>Pitch Tour</span>
+              </button>
+
               <button type="button" class="btn btn-outline btn-sm reset-topbar-btn" id="topbar-reset-btn" title="Reset demo data">
                 ${UI.icon("rotate-ccw")}<span>Reset</span>
               </button>
@@ -223,6 +242,27 @@
             ${pageHtml}
           </main>
         </div>
+
+        ${tourActive ? (() => {
+          const st = DEMO_TOUR_STEPS[tourStepIndex] || DEMO_TOUR_STEPS[0];
+          return `
+            <div class="demo-tour-card" role="region" aria-label="Guided Demo Tour">
+              <div class="flex-between" style="margin-bottom:8px;">
+                <span class="demo-tour-step-pill">${st.step} • PITCH TOUR</span>
+                <button type="button" id="tour-close-btn" style="border:0;background:transparent;color:#94A3B8;cursor:pointer;padding:2px;" aria-label="Close tour">${UI.icon("x")}</button>
+              </div>
+              <div class="text-sm fw-700" style="color:#FFFFFF;">${escapeHtml(st.title)}</div>
+              <p class="text-xs" style="color:#CBD5E1;margin:5px 0 12px;line-height:1.45;">${escapeHtml(st.text)}</p>
+              <div class="flex-between">
+                <button type="button" class="btn btn-sm btn-outline" id="tour-prev-btn" ${tourStepIndex === 0 ? "disabled" : ""} style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:#FFFFFF;">Prev</button>
+                <div class="flex-row" style="gap:6px;">
+                  <button type="button" class="btn btn-sm btn-teal" id="tour-go-btn">Open Screen</button>
+                  <button type="button" class="btn btn-sm btn-primary" id="tour-next-btn">${tourStepIndex >= DEMO_TOUR_STEPS.length - 1 ? "Finish" : "Next Step"}</button>
+                </div>
+              </div>
+            </div>
+          `;
+        })() : ""}
 
         <!-- Mobile Slide-Over Drawer -->
         ${mobileDrawerOpen ? `
@@ -325,6 +365,53 @@
     const topReset = document.getElementById("topbar-reset-btn");
     if (topReset) topReset.addEventListener("click", () => { openMenu = null; State.resetDemoData(); });
 
+    const gsBtn = document.getElementById("global-search-btn");
+    if (gsBtn) gsBtn.addEventListener("click", () => { openMenu = null; UI.openCommandPalette(); });
+
+    const tourBtn = document.getElementById("topbar-tour-btn");
+    if (tourBtn) tourBtn.addEventListener("click", () => {
+      tourActive = !tourActive;
+      if (tourActive) {
+        tourStepIndex = 0;
+        const st = DEMO_TOUR_STEPS[0];
+        if (st.scenario) State.applyDemoScenario(st.scenario);
+        global.location.hash = `#${st.route}`;
+      }
+      rerender();
+    });
+
+    const tClose = document.getElementById("tour-close-btn");
+    if (tClose) tClose.addEventListener("click", () => { tourActive = false; rerender(); });
+    const tPrev = document.getElementById("tour-prev-btn");
+    if (tPrev) tPrev.addEventListener("click", () => {
+      if (tourStepIndex > 0) {
+        tourStepIndex--;
+        const st = DEMO_TOUR_STEPS[tourStepIndex];
+        global.location.hash = `#${st.route}`;
+        rerender();
+      }
+    });
+    const tGo = document.getElementById("tour-go-btn");
+    if (tGo) tGo.addEventListener("click", () => {
+      const st = DEMO_TOUR_STEPS[tourStepIndex];
+      if (st.scenario) State.applyDemoScenario(st.scenario);
+      global.location.hash = `#${st.route}`;
+    });
+    const tNext = document.getElementById("tour-next-btn");
+    if (tNext) tNext.addEventListener("click", () => {
+      if (tourStepIndex >= DEMO_TOUR_STEPS.length - 1) {
+        tourActive = false;
+        Notify.success("Hackathon Pitch Tour Complete!", "Use Ctrl+K anytime to jump to any of the 15 modules.");
+        rerender();
+      } else {
+        tourStepIndex++;
+        const st = DEMO_TOUR_STEPS[tourStepIndex];
+        if (st.scenario) State.applyDemoScenario(st.scenario);
+        global.location.hash = `#${st.route}`;
+        rerender();
+      }
+    });
+
     const mobileOpen = document.getElementById("mobile-menu-open");
     if (mobileOpen) mobileOpen.addEventListener("click", () => { mobileDrawerOpen = true; rerender(); });
     const mobileMore = document.getElementById("mobile-bottom-more");
@@ -361,12 +448,29 @@
     };
   }
 
+  // Global Ctrl+K shortcut for Command Palette
+  if (typeof window !== "undefined") {
+    window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        UI.openCommandPalette();
+      }
+    });
+  }
+
   global.MedGuardShell = {
     NAV_ITEMS,
     NAV_GROUPS,
     brandMarkSvg,
     wrapWithShell,
     bindShellEvents,
+    startPitchTour() {
+      tourActive = true;
+      tourStepIndex = 0;
+      const st = DEMO_TOUR_STEPS[0];
+      if (st.scenario) State.applyDemoScenario(st.scenario);
+      global.location.hash = `#${st.route}`;
+    },
     closeOverlays() { openMenu = null; mobileDrawerOpen = false; },
   };
 })(window);

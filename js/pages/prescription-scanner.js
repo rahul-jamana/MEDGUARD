@@ -147,8 +147,11 @@
 
         <div class="card">
           <div class="flex-between flex-wrap" style="margin-bottom:12px;">
-            <div class="flex-row">${UI.icon("sparkles")}<h2 class="card-title">One-Click Sample Demo Prescriptions</h2></div>
-            <span class="text-xs text-muted">Try Prescription 1 → Prescription 2 to test duplicate Paracetamol detection</span>
+            <div class="flex-row">${UI.icon("sparkles")}<h2 class="card-title">One-Click Sample Demo Prescriptions &amp; Real PNG OCR Test</h2></div>
+            <div class="flex-row flex-wrap" style="gap:6px;">
+              <button type="button" class="btn btn-teal btn-sm" id="rx-live-png-ocr">${UI.icon("scan-line")} Run Live Tesseract OCR on Sample PNG</button>
+              <a href="assets/sample-prescription-dolo-crocin.png" download="sample-prescription-dolo-crocin.png" class="btn btn-outline btn-sm">${UI.icon("download")} Download PNG</a>
+            </div>
           </div>
           <div class="grid sm-cols-2 lg-cols-4 grid-gap-sm">
             ${PRESETS.map((p) => `
@@ -351,6 +354,18 @@
   function bind() {
     document.querySelectorAll("[data-load-preset]").forEach((btn) => {
       btn.addEventListener("click", () => loadPreset(btn.dataset.loadPreset));
+    });
+
+    const livePngBtn = document.getElementById("rx-live-png-ocr");
+    if (livePngBtn) livePngBtn.addEventListener("click", async () => {
+      try {
+        const resp = await fetch("assets/sample-prescription-dolo-crocin.png");
+        const blob = await resp.blob();
+        const file = new File([blob], "sample-prescription-dolo-crocin.png", { type: "image/png" });
+        processUploadedFile(file);
+      } catch (err) {
+        Notify.error("Could not load sample PNG for live OCR.", err && err.message ? err.message : "");
+      }
     });
 
     const fileInput = document.getElementById("rx-file-input");

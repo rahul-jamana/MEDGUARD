@@ -240,6 +240,27 @@
 .reset-topbar-btn { display: none; }
 @media (min-width: 640px) { .reset-topbar-btn { display: inline-flex; } }
 
+.global-search-trigger {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border-input);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+  min-width: 195px;
+}
+.global-search-trigger:hover { background: #EEF3F9; color: var(--text-primary); }
+@media (min-width: 1200px) { .global-search-trigger { display: inline-flex; } }
+
+.tour-trigger-btn { display: none; }
+@media (min-width: 900px) { .tour-trigger-btn { display: inline-flex; } }
+
 /* Dropdown Popovers */
 .dropdown-menu {
   position: absolute;
